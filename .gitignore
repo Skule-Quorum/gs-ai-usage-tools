@@ -1,0 +1,5 @@
+# Private or generated files, kept out of Git
+claude-session.txt
+stats-app/data/
+__pycache__/
+*.pyc

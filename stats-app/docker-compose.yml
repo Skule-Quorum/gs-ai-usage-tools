@@ -1,0 +1,21 @@
+name: stats
+services:
+  stats:
+    build: .
+    image: claude-stats:latest
+    container_name: claude-stats
+    ports:
+      - "127.0.0.1:${STATS_PORT:-8088}:8000"   # localhost only: the logs are private
+    volumes:
+      - ${CLAUDE_HOME:-${USERPROFILE}/.claude}/projects:/logs/claude/projects:ro
+      - ./config:/config:ro                     # edit prices.json without rebuilding
+      - ./data:/data                            # writable: settings saved from the app (settings.json)
+    environment:
+      CLAUDE_PROJECTS_DIR: /logs/claude/projects
+      PRICES_FILE: /config/prices.json
+      SETTINGS_FILE: /data/settings.json
+      DEFAULT_TZ: ${DEFAULT_TZ:-Europe/Oslo}
+      CLAUDE_CONFIG_DIR: /logs/claude            # ccusage reads <dir>/projects
+      CCUSAGE_TELEMETRY_DISABLED: "1"            # ccusage would otherwise ping its telemetry server daily
+      HOME: /tmp                                 # the stats user has no home; ccusage may write a cache
+    restart: unless-stopped

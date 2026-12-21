@@ -1,0 +1,9 @@
+{
+  "_comment": "USD per 1M tokens. input/output/cache_read: Anthropic list prices (cached 2026-11-03). cache_write_5m/1h assume 1.25x/2x input (list). Haiku cache_read is an assumption.",
+  "_billing_factor": 0.767,
+  "_billing_factor_note": "Billed Claude Code cost / list-price estimate. Calibrated 2026-11-23: $82.19 billed vs $107.19 estimated (usage 11-20 Nov). Set to 1 to hide the estimated-bill tile.",
+  "claude-opus-5-5":   {"input": 4.00, "output": 20.00, "cache_read": 0.20, "cache_write_5m": 5.00,  "cache_write_1h": 8.00},
+  "claude-sonnet-5-5": {"input": 2.00, "output": 10.00, "cache_read": 0.10, "cache_write_5m": 2.50,  "cache_write_1h": 4.00},
+  "claude-haiku-5-5":  {"input": 0.10, "output": 0.50,  "cache_read": 0.01, "cache_write_5m": 0.125, "cache_write_1h": 0.20},
+  "claude-fable-5-2":  {"input": 8.00, "output": 40.00, "cache_read": 0.20, "cache_write_5m": 10.00, "cache_write_1h": 16.00}
+}

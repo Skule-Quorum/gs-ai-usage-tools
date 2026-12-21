@@ -21,6 +21,10 @@ Output, in order:
   5. With --cost: estimated USD per project, per model and per day at the list
      prices in PRICES. Models not in PRICES count as $0 and are listed at the end.
 
+It also writes claude-usage-<today>.json (or --out FILE) for all projects: the same
+file as the claude-usage-export skill (see usage_export.py), with days in --tz and
+prices from stats-app/config/prices.json. --no-json skips it.
+
 Days are bucketed in UTC unless --tz says otherwise.
 
 Examples:
@@ -45,6 +49,9 @@ ap.add_argument("--tz", default="UTC", metavar="TZ",
     help="timezone for bucketing days: 'UTC' (default), 'local' (this machine's timezone), "
          "a fixed offset like '+1' or '--tz=-05:30' (negative offsets need the '=' form), "
          "or an IANA name like 'Europe/Oslo' (needs 'pip install tzdata' on Windows)")
+ap.add_argument("--out", metavar="FILE",
+    help="JSON file to write (default: claude-usage-<today>.json in the current folder)")
+ap.add_argument("--no-json", action="store_true", help="do not write the JSON file")
 args = ap.parse_args()
 from datetime import datetime, timedelta, timezone
 def parse_tz(s):
@@ -102,7 +109,7 @@ def project_name(d):
     for name, pats in groups:
         if any(fnmatch.fnmatch(d.lower(), x) for x in pats): return name
     return d
-root = os.path.expanduser("~/.claude/projects")
+root = os.environ.get("CLAUDE_PROJECTS_DIR") or os.path.expanduser("~/.claude/projects")
 seen = set()
 files = glob.glob(os.path.join(root, "**", "*.jsonl"), recursive=True)
 entry = {}  # sessionId -> entrypoint (only some lines carry it, so resolve per session)
@@ -180,3 +187,20 @@ if args.cost:
     for dd, c in sorted(cost_day.items()):
         print(f"  {dd or '(no timestamp)':30} ${c:>10,.2f}")
     if unpriced: print(f"  (no price for: {', '.join(map(str, unpriced))} - counted as $0)")
+if not args.no_json:
+    import usage_export as ux
+    projects = ux.list_projects(root)
+    records, jseen, jentry, uses = [], set(), {}, {}
+    for p in projects:
+        for path in glob.glob(os.path.join(root, p["dir"], "**", "*.jsonl"), recursive=True):
+            try: ux.parse_file(path, p["dir"], records, jseen, jentry, uses)
+            except OSError as e: print(f"warning: skipped {path}: {e}", file=sys.stderr)
+    jprices, factor = ux.load_prices(ux.DEFAULT_PRICES)
+    tzname = getattr(TZ, "key", None) or datetime.now(TZ).tzname()
+    result = ux.build(records, jentry, uses, projects, jprices, factor, TZ, tzname, None, None)
+    out = args.out or f"claude-usage-{datetime.now(TZ).date().isoformat()}.json"
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump(result, f, indent=2)
+    t = result["totals"]
+    print(f"\nWrote {os.path.abspath(out)}: {len(projects)} projects, {t['requests']:,} requests, "
+          f"estimated ${t['cost_usd']:,.2f}")

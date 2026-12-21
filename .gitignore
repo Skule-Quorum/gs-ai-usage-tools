@@ -3,3 +3,4 @@ claude-session.txt
 stats-app/data/
 __pycache__/
 *.pyc
+claude-usage-*.json
